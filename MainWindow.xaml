@@ -1,0 +1,307 @@
+﻿<Window x:Class="PortableChess.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Portable Chess"
+        Width="900"
+        Height="700"
+        MinWidth="790"
+        MinHeight="650"
+        Background="#F1EFE7"
+        Foreground="#20352D"
+        FontFamily="Segoe UI"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Activated="Window_Activated"
+        Closed="Window_Closed">
+    <Window.Resources>
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#D77F50" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="#E4E9E2" />
+            <Setter Property="Foreground" Value="#20352D" />
+        </Style>
+        <Style x:Key="ThemeComboBoxItem" TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#526A59" />
+                                <Setter Property="Foreground" Value="#FFFDF6" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#A85B36" />
+                                <Setter Property="Foreground" Value="#FFFDF6" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ThemeComboBox" TargetType="{x:Type ComboBox}">
+            <Setter Property="Background" Value="#DEE5DE" />
+            <Setter Property="Foreground" Value="#20332A" />
+            <Setter Property="BorderBrush" Value="#AAB7AC" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource ThemeComboBoxItem}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid SnapsToDevicePixels="True">
+                            <Border x:Name="ComboBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" />
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              Margin="8,3,30,3"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left" />
+                            <TextBlock Text="⌄" Foreground="{TemplateBinding Foreground}" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,2" IsHitTestVisible="False" />
+                            <ToggleButton x:Name="ToggleButton"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Focusable="False">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup"
+                                   Placement="Bottom"
+                                   PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border MinWidth="{Binding PlacementTarget.ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type Popup}}}"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4">
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}" SnapsToDevicePixels="True">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid>
+    <Grid x:Name="MainLayoutGrid" Margin="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="250" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel x:Name="HeaderPanel" Grid.Row="0" Grid.Column="0" Margin="0,0,20,16">
+            <TextBlock Text="PORTABLE CHESS" FontSize="12" FontWeight="Bold" Foreground="#D77F50" />
+            <TextBlock Text="Partita libera" FontFamily="Bahnschrift" FontSize="25" FontWeight="SemiBold" />
+        </StackPanel>
+
+        <Border x:Name="BoardBorder" Grid.Row="1" Grid.Column="0" Background="#20352D" Padding="8" CornerRadius="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid x:Name="BoardContentGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="EvaluationColumn" Width="24" />
+                    <ColumnDefinition Width="512" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="EvaluationPanel" Grid.Column="0" VerticalAlignment="Center" ToolTip="Vantaggio del Bianco / Nero">
+                    <TextBlock x:Name="PositionScoreText" Text="-" FontFamily="Bahnschrift" FontSize="10" FontWeight="SemiBold" TextAlignment="Center" Margin="0,0,0,4" />
+                    <Grid x:Name="EvaluationBar" Width="14" Height="490" Background="#20352D">
+                        <Grid.RowDefinitions>
+                            <RowDefinition x:Name="BlackEvaluationRow" Height="*" />
+                            <RowDefinition x:Name="WhiteEvaluationRow" Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border x:Name="BlackEvaluationFace" Grid.Row="0" Background="#20352D" />
+                        <Border x:Name="WhiteEvaluationFace" Grid.Row="1" Background="#FFFDF8" />
+                    </Grid>
+                </StackPanel>
+                <Viewbox Grid.Column="1" Stretch="Uniform" MaxWidth="540" MaxHeight="540">
+                    <Grid x:Name="BoardCoordinateGrid" Width="544" Height="544">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="16" />
+                            <RowDefinition Height="512" />
+                            <RowDefinition Height="16" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="512" />
+                            <ColumnDefinition Width="16" />
+                        </Grid.ColumnDefinitions>
+                        <Grid x:Name="BoardSurface"
+                              Grid.Row="1"
+                              Grid.Column="1"
+                              Width="512"
+                              Height="512"
+                              ClipToBounds="True"
+                              ToolTip="Trascina i pezzi. Tasto destro: casella rossa o freccia. Clic sinistro: pulisci tutte le annotazioni."
+                              PreviewMouseLeftButtonDown="BoardSurface_PreviewMouseLeftButtonDown"
+                              PreviewMouseMove="BoardSurface_PreviewMouseMove"
+                              PreviewMouseLeftButtonUp="BoardSurface_PreviewMouseLeftButtonUp"
+                              PreviewMouseRightButtonDown="BoardSurface_PreviewMouseRightButtonDown"
+                              PreviewMouseRightButtonUp="BoardSurface_PreviewMouseRightButtonUp">
+                            <Grid x:Name="BoardGrid" Width="512" Height="512" ClipToBounds="True" />
+                            <Canvas x:Name="AnnotationCanvas" Width="512" Height="512" IsHitTestVisible="False" />
+                            <Border x:Name="CompactStartOverlay" Panel.ZIndex="10" Background="#B2121915" Visibility="Collapsed">
+                                <Button x:Name="CompactStartButton" Content="Inizia partita" Width="142" Height="32" MinHeight="0" Padding="8,2" FontSize="13" Style="{StaticResource ActionButton}" Click="StartGameButton_Click" />
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Viewbox>
+            </Grid>
+        </Border>
+
+        <Grid x:Name="SidebarGrid" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="20,0,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock x:Name="StatusText" Grid.Row="0" Text="Muove il Bianco" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,14" TextWrapping="Wrap" />
+
+            <StackPanel x:Name="ModePanel" Grid.Row="1" Margin="0,0,0,12">
+                <ComboBox x:Name="ModeComboBox" SelectedIndex="0" Padding="8,6" Style="{StaticResource ThemeComboBox}" SelectionChanged="ModeComboBox_SelectionChanged">
+                    <ComboBoxItem Content="Gioco libero" />
+                    <ComboBoxItem Content="Contro Stockfish" />
+                </ComboBox>
+                <StackPanel x:Name="EngineSettingsPanel" Visibility="Collapsed" Margin="0,10,0,0">
+                    <TextBlock x:Name="PlayerColorHeaderText" Text="GIOCHI CON" FontSize="10" FontWeight="Bold" Foreground="#718078" Margin="0,0,0,4" />
+                    <ComboBox x:Name="PlayerColorComboBox" SelectedIndex="0" Padding="8,6" Style="{StaticResource ThemeComboBox}" SelectionChanged="PlayerColorComboBox_SelectionChanged">
+                        <ComboBoxItem Content="Bianco" />
+                        <ComboBoxItem Content="Nero" />
+                    </ComboBox>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="StrengthHeaderText" Text="FORZA STOCKFISH" FontSize="10" FontWeight="Bold" Foreground="#718078" VerticalAlignment="Center" />
+                        <TextBlock x:Name="EloValueText" Grid.Column="1" Text="Minimo" FontSize="11" FontWeight="SemiBold" />
+                    </Grid>
+                    <Slider x:Name="EloSlider" Minimum="1320" Maximum="3190" Value="1320" TickFrequency="1" IsSnapToTickEnabled="False" Margin="0,3,0,0" ToolTip="Minimo Stockfish: Elo 1320 e Skill Level 0. Valori Elo di Stockfish sono indicativi." ValueChanged="EloSlider_ValueChanged" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="1320 · min" FontSize="9" Foreground="#718078" />
+                        <TextBlock Grid.Column="1" Text="3190" FontSize="9" Foreground="#718078" HorizontalAlignment="Right" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+
+            <Border x:Name="BlackClockBorder" Grid.Row="2" Background="#20352D" BorderBrush="#20352D" BorderThickness="2" Padding="14,12" CornerRadius="5" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock x:Name="BlackClockLabel" Text="NERO" FontSize="10" FontWeight="Bold" Foreground="#C6D0C8" />
+                    <TextBlock x:Name="BlackClockText" Text="10:00" FontFamily="Bahnschrift" FontSize="30" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="WhiteClockBorder" Grid.Row="3" Background="#FFFDF8" BorderBrush="#D8DED6" BorderThickness="2" Padding="14,12" CornerRadius="5" Margin="0,0,0,18">
+                <StackPanel>
+                    <TextBlock x:Name="WhiteClockLabel" Text="BIANCO" FontSize="10" FontWeight="Bold" Foreground="#607167" />
+                    <TextBlock x:Name="WhiteClockText" Text="10:00" FontFamily="Bahnschrift" FontSize="30" FontWeight="SemiBold" Foreground="#20352D" />
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Row="5" Margin="0,0,0,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="MoveHistoryHeaderText" Grid.Row="0" Text="MOSSE" FontSize="10" FontWeight="Bold" Foreground="#718078" Margin="0,0,0,8" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="MovesPanel" />
+                </ScrollViewer>
+            </Grid>
+
+            <StackPanel Grid.Row="6">
+                <Button x:Name="StartGameButton" Content="Inizia partita" Style="{StaticResource ActionButton}" Click="StartGameButton_Click" />
+                <Button x:Name="NewGameButton" Content="Nuova partita" Style="{StaticResource ActionButton}" Click="NewGameButton_Click" />
+                <Button x:Name="UndoButton" Content="Annulla mossa" Style="{StaticResource QuietButton}" Margin="0,8,0,0" Click="UndoButton_Click" />
+                <UniformGrid Columns="2" Margin="0,8,0,0">
+                    <Button x:Name="SaveGameButton" Content="Salva" Style="{StaticResource QuietButton}" Margin="0,0,4,0" Click="SaveGameButton_Click" />
+                    <Button x:Name="ImportPgnButton" Content="Apri PGN" Style="{StaticResource QuietButton}" Margin="4,0,0,0" Click="ImportPgnButton_Click" />
+                    <Button x:Name="HistoryButton" Content="Storico" Style="{StaticResource QuietButton}" Margin="0,8,4,0" Click="HistoryButton_Click" />
+                    <Button x:Name="CompactModeButton" Content="Compatta" Style="{StaticResource QuietButton}" Margin="4,8,0,0" Click="CompactModeButton_Click" />
+                    <Button x:Name="ThemeButton" Content="Tema scuro" Style="{StaticResource QuietButton}" Margin="0,8,4,0" Click="ThemeButton_Click" />
+                </UniformGrid>
+                <StackPanel x:Name="ReviewPanel" Visibility="Collapsed" Margin="0,10,0,0">
+                    <TextBlock x:Name="ReviewStatusText" Text="Revisione" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <UniformGrid Columns="2">
+                        <Button x:Name="PreviousPlyButton" Content="‹" ToolTip="Mossa precedente" Style="{StaticResource QuietButton}" Margin="0,0,4,0" Click="PreviousPlyButton_Click" />
+                        <Button x:Name="NextPlyButton" Content="›" ToolTip="Mossa successiva" Style="{StaticResource QuietButton}" Margin="4,0,0,0" Click="NextPlyButton_Click" />
+                    </UniformGrid>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Grid>
+    <Grid x:Name="CompactPanel" Visibility="Collapsed" Margin="6">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="0,0,0,5">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="CompactWhiteClockBorder" Grid.Column="0" Background="#FFFDF8" BorderBrush="#D8DED6" BorderThickness="2" Padding="6,3" CornerRadius="4" Margin="0,0,3,0">
+                <StackPanel>
+                    <TextBlock x:Name="CompactWhiteClockLabel" Text="BIANCO" FontSize="8" FontWeight="Bold" Foreground="#607167" />
+                    <TextBlock x:Name="CompactWhiteClockText" Text="10:00" FontFamily="Bahnschrift" FontSize="17" FontWeight="SemiBold" Foreground="#20352D" />
+                </StackPanel>
+            </Border>
+            <Border x:Name="CompactBlackClockBorder" Grid.Column="1" Background="#20352D" BorderBrush="#20352D" BorderThickness="2" Padding="6,3" CornerRadius="4" Margin="3,0,4,0">
+                <StackPanel>
+                    <TextBlock x:Name="CompactBlackClockLabel" Text="NERO" FontSize="8" FontWeight="Bold" Foreground="#C6D0C8" />
+                    <TextBlock x:Name="CompactBlackClockText" Text="10:00" FontFamily="Bahnschrift" FontSize="17" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                </StackPanel>
+            </Border>
+            <Button x:Name="RestoreWindowButton" Grid.Column="2" Content="⤢" Width="34" FontSize="17" FontWeight="Bold" ToolTip="Torna alla finestra completa" AutomationProperties.Name="Torna alla finestra completa" Style="{StaticResource QuietButton}" Padding="0" Click="CompactModeButton_Click" />
+        </Grid>
+        <Viewbox x:Name="CompactBoardHost" Grid.Row="1" Stretch="Uniform" MaxWidth="232" MaxHeight="232" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Grid>
+    </Grid>
+</Window>
