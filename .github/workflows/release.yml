@@ -4,9 +4,6 @@ name: Release
 # as a GitHub release. The website's download button points at
 #   https://github.com/Basilelol/PortableChess/releases/latest/download/PortableChess-Setup.exe
 # so the asset names below must not change.
-#
-# Optional repository variable (Settings > Secrets and variables > Actions > Variables):
-#   SITE_URL  e.g. https://www.your-domain.com  (used by the in-app review request)
 
 on:
   push:
@@ -42,7 +39,6 @@ jobs:
         run: >
           dotnet publish PortableChess.csproj -c Release -r win-x64 --self-contained true
           -p:Version=${{ steps.version.outputs.value }}
-          -p:SiteUrl="${{ vars.SITE_URL }}"
 
       - name: Install Inno Setup if missing
         shell: pwsh

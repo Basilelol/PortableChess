@@ -1,7 +1,7 @@
 ; Portable Chess — Windows installer (Inno Setup 6)
 ;
 ; Build locally:
-;   dotnet publish -c Release -r win-x64 --self-contained true -p:SiteUrl=https://your-domain
+;   dotnet publish -c Release -r win-x64 --self-contained true
 ;   iscc installer\PortableChess.iss /DAppVersion=1.0.0
 ;
 ; The GitHub Actions workflow (.github/workflows/release.yml) does both steps for every

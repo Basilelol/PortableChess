@@ -51,9 +51,6 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _shutdownToken = new();
     private readonly GameHistoryStore _historyStore = new();
     private readonly PgnImporter _pgnImporter = new();
-    private readonly ReviewPromptTracker _reviewPrompt = new();
-    private bool _reviewPromptShownThisSession;
-    private bool _isClosing;
     private StockfishEngine? _stockfish;
     private HashSet<int> _legalTargets = [];
     private readonly HashSet<int> _redSquareAnnotations = [];
@@ -105,45 +102,6 @@ public partial class MainWindow : Window
         RefreshSidebar();
         _interfaceReady = true;
         RefreshEngineSettings();
-
-        _reviewPrompt.RegisterLaunch();
-        Loaded += (_, _) =>
-        {
-            DispatcherTimer startupPromptTimer = new() { Interval = TimeSpan.FromSeconds(4) };
-            startupPromptTimer.Tick += (_, _) =>
-            {
-                startupPromptTimer.Stop();
-                MaybeAskForReview();
-            };
-            startupPromptTimer.Start();
-        };
-    }
-
-    private bool IsGameInProgress => _gameStarted && !_isReviewMode && !_match.IsFinished && _flaggedColor is null;
-
-    private void MaybeAskForReview()
-    {
-        if (_reviewPromptShownThisSession || _isClosing || _isCompact || _engineThinking || IsGameInProgress || !IsVisible || !_reviewPrompt.ShouldAsk())
-        {
-            return;
-        }
-
-        _reviewPromptShownThisSession = true;
-        ReviewPromptWindow prompt = new() { Owner = this, Topmost = Topmost };
-        prompt.ShowDialog();
-        switch (prompt.Choice)
-        {
-            case ReviewPromptChoice.Review:
-                _reviewPrompt.MarkReviewed();
-                AppLinks.TryOpen(AppLinks.ReviewUrl);
-                break;
-            case ReviewPromptChoice.Never:
-                _reviewPrompt.MarkNeverAsk();
-                break;
-            default:
-                _reviewPrompt.Snooze();
-                break;
-        }
     }
 
     private void ApplyTheme()
@@ -673,11 +631,6 @@ public partial class MainWindow : Window
             _historyStore.Save(savedGame);
             _currentSavedGameId = savedGame.Id;
             _currentGameSaved = true;
-            if (savedGame.Result != "*" && !_isClosing)
-            {
-                _reviewPrompt.RegisterFinishedGame();
-                Dispatcher.BeginInvoke(MaybeAskForReview, DispatcherPriority.ApplicationIdle);
-            }
             if (showFeedback)
             {
                 StatusText.Text = "Partita salvata nello storico.";
@@ -1364,9 +1317,7 @@ public partial class MainWindow : Window
 
     private async void Window_Closed(object? sender, EventArgs e)
     {
-        _isClosing = true;
         SaveCurrentGame(showFeedback: false);
-        _reviewPrompt.FlushUsage();
         _uiTimer.Stop();
         _shutdownToken.Cancel();
         if (_stockfish is not null)

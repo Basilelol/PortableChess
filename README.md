@@ -48,8 +48,8 @@ Useful details:
 - Clocks start at 10 minutes per side; promotion is always to a queen.
 - The vertical evaluation bar shows Stockfish's assessment from White's point of view.
 - Stockfish's Elo is an approximate target (`UCI_LimitStrength`, `UCI_Elo`, `Skill Level`), not a guaranteed rating.
-- Data is stored in `%LocalAppData%\PortableChess`: `games.json` (game history), `startup.log` (errors), `review-prompt.json` (when to ask for a review).
-- The app makes no network requests. The only external link is the review page, which opens in your browser only if you choose **Lascia una recensione** (leave a review).
+- Data is stored in `%LocalAppData%\PortableChess`: `games.json` (game history) and `startup.log` (errors).
+- The app works fully offline: it makes no network requests and sends no data anywhere.
 
 ## Building from source
 
@@ -64,10 +64,10 @@ dotnet run
 Self-contained portable build (does not need .NET on the target PC):
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -p:SiteUrl=https://your-domain
+dotnet publish -c Release -r win-x64 --self-contained true
 ```
 
-The output is in `bin/Release/net10.0-windows/win-x64/publish/`. `SiteUrl` is the website address used by the review request; if you leave it out, the app opens this GitHub page.
+The output is in `bin/Release/net10.0-windows/win-x64/publish/`.
 
 Installer (requires [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
@@ -86,7 +86,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The workflow creates the release with `PortableChess-Setup.exe` and `PortableChess-Portable.zip`. The file names never change, so the website's "latest" link always points to the newest version. Set the repository variable `SITE_URL` (*Settings → Secrets and variables → Actions → Variables*) to the website address.
+The workflow creates the release with `PortableChess-Setup.exe` and `PortableChess-Portable.zip`. The file names never change, so the website's "latest" link always points to the newest version.
 
 ## Credits and licences
 
