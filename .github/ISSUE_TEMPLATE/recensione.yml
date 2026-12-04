@@ -1,0 +1,29 @@
+name: Recensione
+description: Racconta la tua esperienza con Portable Chess. Comparirà nella bacheca del sito.
+title: "Recensione: "
+labels: ["recensione"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie per il tuo tempo! Le recensioni con l'etichetta **recensione** vengono mostrate nella bacheca del sito di Portable Chess, con il tuo nome utente GitHub.
+        Per segnalare un problema apri invece una issue normale.
+  - type: dropdown
+    id: valutazione
+    attributes:
+      label: Valutazione
+      options:
+        - "5 - Eccellente"
+        - "4 - Molto buono"
+        - "3 - Buono"
+        - "2 - Così così"
+        - "1 - Da migliorare"
+    validations:
+      required: true
+  - type: textarea
+    id: esperienza
+    attributes:
+      label: La tua esperienza
+      description: Come usi Portable Chess? Cosa ti ha convinto e cosa miglioreresti?
+    validations:
+      required: true
