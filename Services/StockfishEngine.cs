@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Threading.Channels;
 
 namespace PortableChess.Services;
+
+public sealed record EngineSearchResult(string? BestMove, int? ScoreCentipawns, int? MateIn);
 
 public sealed class StockfishEngine : IAsyncDisposable
 {
@@ -81,11 +84,20 @@ public sealed class StockfishEngine : IAsyncDisposable
         }
     }
 
-    public async Task<string?> FindBestMoveAsync(IReadOnlyList<string> moves, int elo, CancellationToken cancellationToken = default)
+    public async Task<EngineSearchResult> FindBestMoveAsync(
+        IReadOnlyList<string> moves,
+        int elo,
+        int skillLevel,
+        CancellationToken cancellationToken = default)
     {
         if (elo is < MinimumElo or > MaximumElo)
         {
             throw new ArgumentOutOfRangeException(nameof(elo), $"L'Elo deve essere tra {MinimumElo} e {MaximumElo}.");
+        }
+
+        if (skillLevel is < 0 or > 20)
+        {
+            throw new ArgumentOutOfRangeException(nameof(skillLevel), "Il livello di abilità deve essere tra 0 e 20.");
         }
 
         await _commandLock.WaitAsync(cancellationToken);
@@ -99,24 +111,70 @@ public sealed class StockfishEngine : IAsyncDisposable
 
             await SendCommandAsync("setoption name UCI_LimitStrength value true", cancellationToken);
             await SendCommandAsync($"setoption name UCI_Elo value {elo}", cancellationToken);
+            await SendCommandAsync($"setoption name Skill Level value {skillLevel}", cancellationToken);
             await SendCommandAsync("isready", cancellationToken);
             await ReadUntilAsync(line => line == "readyok", TimeSpan.FromSeconds(15), cancellationToken);
 
             string moveList = moves.Count == 0 ? string.Empty : $" moves {string.Join(' ', moves)}";
             await SendCommandAsync($"position startpos{moveList}", cancellationToken);
             await SendCommandAsync("go movetime 700", cancellationToken);
+            int? scoreCentipawns = null;
+            int? mateIn = null;
             string bestMoveLine = await ReadUntilAsync(
-                line => line.StartsWith("bestmove ", StringComparison.Ordinal),
+                line =>
+                {
+                    if (TryParseSearchScore(line, out int? centipawns, out int? mate))
+                    {
+                        scoreCentipawns = centipawns;
+                        mateIn = mate;
+                    }
+
+                    return line.StartsWith("bestmove ", StringComparison.Ordinal);
+                },
                 TimeSpan.FromSeconds(20),
                 cancellationToken);
 
             string[] parts = bestMoveLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return parts.Length > 1 && parts[1] != "(none)" ? parts[1] : null;
+            string? bestMove = parts.Length > 1 && parts[1] != "(none)" ? parts[1] : null;
+            return new EngineSearchResult(bestMove, scoreCentipawns, mateIn);
         }
         finally
         {
             _commandLock.Release();
         }
+    }
+
+    private static bool TryParseSearchScore(string line, out int? scoreCentipawns, out int? mateIn)
+    {
+        scoreCentipawns = null;
+        mateIn = null;
+        string[] parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (int index = 0; index + 2 < parts.Length; index++)
+        {
+            if (parts[index] != "score")
+            {
+                continue;
+            }
+
+            if (!int.TryParse(parts[index + 2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+            {
+                return false;
+            }
+
+            if (parts[index + 1] == "cp")
+            {
+                scoreCentipawns = value;
+                return true;
+            }
+
+            if (parts[index + 1] == "mate")
+            {
+                mateIn = value;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public async ValueTask DisposeAsync()
