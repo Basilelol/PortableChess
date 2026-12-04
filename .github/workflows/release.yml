@@ -1,0 +1,73 @@
+name: Release
+
+# Push a tag like v1.0.0 to build the installer and the portable zip and publish them
+# as a GitHub release. The website's download button points at
+#   https://github.com/Basilelol/PortableChess/releases/latest/download/PortableChess-Setup.exe
+# so the asset names below must not change.
+#
+# Optional repository variable (Settings > Secrets and variables > Actions > Variables):
+#   SITE_URL  e.g. https://www.your-domain.com  (used by the in-app review request)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the leading v (e.g. 1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $version = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}".TrimStart("v") }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Publish self-contained build
+        shell: pwsh
+        run: >
+          dotnet publish PortableChess.csproj -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.version.outputs.value }}
+          -p:SiteUrl="${{ vars.SITE_URL }}"
+
+      - name: Install Inno Setup if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ steps.version.outputs.value }}" installer\PortableChess.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Zip portable build
+        shell: pwsh
+        run: Compress-Archive -Path bin\Release\net10.0-windows\win-x64\publish\* -DestinationPath dist\PortableChess-Portable.zip
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v${{ steps.version.outputs.value }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag dist\PortableChess-Setup.exe dist\PortableChess-Portable.zip --title "Portable Chess $tag" --generate-notes
+          } else {
+            gh release upload $tag dist\PortableChess-Setup.exe dist\PortableChess-Portable.zip --clobber
+          }

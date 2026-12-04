@@ -1,40 +1,91 @@
-# Portable Chess
+# ♞ Portable Chess
 
-A small native Windows chess app for local play. Both sides are played by clicking the pieces in turn.
+Una piccola scacchiera per Windows che resta in primo piano mentre lavori. Gioca contro te stesso o contro Stockfish scegliendo il suo ELO, e rivedi le tue partite da file PGN.
 
-## Run
+**[⬇ Scarica l'installer per Windows](https://github.com/Basilelol/PortableChess/releases/latest/download/PortableChess-Setup.exe)** · [Versione portable (.zip)](https://github.com/Basilelol/PortableChess/releases/latest/download/PortableChess-Portable.zip) · [Tutte le versioni](https://github.com/Basilelol/PortableChess/releases)
 
-Requires the .NET 10 SDK on the development machine.
+---
+
+## Installazione
+
+### Con l'installer (consigliato)
+
+1. Scarica **`PortableChess-Setup.exe`** dall'ultima [release](https://github.com/Basilelol/PortableChess/releases/latest).
+2. Avvialo e segui la procedura guidata. Per impostazione predefinita installa solo per il tuo utente e non chiede permessi di amministratore; puoi scegliere "tutti gli utenti" nella prima schermata.
+3. Al termine trovi Portable Chess nel menu Start (e sul desktop, se hai spuntato l'opzione).
+
+> **Avviso di Windows SmartScreen.** L'eseguibile non è ancora firmato digitalmente, quindi al primo avvio Windows può mostrare "Windows ha protetto il PC". Clicca **Ulteriori informazioni → Esegui comunque**.
+
+Per disinstallare: *Impostazioni → App → App installate → Portable Chess → Disinstalla*. Le partite salvate restano in `%LocalAppData%\PortableChess`; cancella quella cartella se vuoi rimuovere anche lo storico.
+
+### Versione portable (senza installazione)
+
+1. Scarica **`PortableChess-Portable.zip`** e estrailo dove vuoi (anche su una chiavetta USB).
+2. Avvia `PortableChess.exe`. Tieni insieme tutti i file della cartella, compresa la sottocartella `stockfish`.
+
+Entrambe le versioni includono già il runtime .NET e il motore Stockfish: non serve installare altro.
+
+**Requisiti:** Windows 10 o 11 a 64 bit.
+
+## Come si usa
+
+| Cosa vuoi fare | Come |
+| --- | --- |
+| Iniziare una partita | Scegli la modalità (**Gioco libero** o contro **Stockfish**) e premi **Inizia partita** |
+| Muovere un pezzo | Clicca il pezzo e poi la casa di arrivo, oppure trascinalo |
+| Regolare la forza di Stockfish | Usa il cursore ELO (da 1320 a 3190) e scegli il tuo colore |
+| Annotare la scacchiera | Clic destro su una casa per evidenziarla, trascina col destro per disegnare una freccia; un clic sinistro cancella tutto |
+| Modalità compatta | Premi **Compatta**: resta solo la scacchiera con gli orologi, sempre in primo piano. **Esc** riporta all'interfaccia completa |
+| Annullare / ricominciare | **Annulla mossa** e **Nuova partita** |
+| Salvare | Le partite finite si salvano da sole; **Salva** registra quella in corso |
+| Rivedere una partita | **Apri PGN** importa un file, **Storico** riapre le partite salvate; scorri le mosse con i pulsanti avanti/indietro |
+| Tema | **Tema scuro** alterna chiaro e scuro |
+
+Dettagli utili:
+
+- Gli orologi partono da 10 minuti per lato; la promozione è sempre a donna.
+- La barra di valutazione verticale mostra il giudizio di Stockfish dal punto di vista del Bianco.
+- L'ELO di Stockfish è un obiettivo approssimato (`UCI_LimitStrength`, `UCI_Elo`, `Skill Level`), non un rating garantito.
+- Dati salvati in `%LocalAppData%\PortableChess`: `games.json` (storico), `startup.log` (errori), `review-prompt.json` (quando chiedere una recensione).
+- L'app non fa richieste di rete. L'unico collegamento esterno è la pagina delle recensioni, che si apre nel browser solo se scegli **Lascia una recensione**.
+
+## Compilare dal codice sorgente
+
+Serve il [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
+git clone https://github.com/Basilelol/PortableChess.git
+cd PortableChess
 dotnet run
 ```
 
-## Publish a portable Windows build
-
-This creates a self-contained x64 folder that does not require the .NET runtime on the target PC. Keep the entire publish folder together when moving the app:
+Build portable self-contained (non richiede .NET sul PC di destinazione):
 
 ```powershell
-dotnet publish -c Release -r win-x64 --self-contained true
+dotnet publish -c Release -r win-x64 --self-contained true -p:SiteUrl=https://tuo-dominio
 ```
 
-The output is under `bin/Release/net10.0-windows/win-x64/publish/`.
+L'output è in `bin/Release/net10.0-windows/win-x64/publish/`. `SiteUrl` è l'indirizzo del sito usato dalla richiesta di recensione; se lo ometti, l'app apre questa pagina GitHub.
 
-## Current scope
+Installer (richiede [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
-- Local two-player play with legal moves, check and game-ending rules.
-- Play against the bundled Stockfish 19 engine, starting at its weakest supported settings: UCI Elo 1320 and Skill Level 0. The UCI Elo target is continuously adjustable from 1320 to 3190.
-- Live vertical evaluation bar from Stockfish, displayed from White's perspective.
-- Compact window preset (about 250 x 300 WPF units) with only the board, both clocks, and a visible restore button; press `Esc` to return to the full interface.
-- Move pieces by clicking or dragging. Right-click a square to mark it red, or right-drag between squares to draw/toggle a green arrow (knight arrows show an L-shaped route). Any left-click on the board clears all annotations at once.
-- Import PGN files and replay them one move at a time. Imported games are added to the saved-game history.
-- Completed games are saved automatically; use `Salva` for an in-progress game. The history is stored in `%LocalAppData%/PortableChess/games.json`.
-- Windows system sounds distinguish ordinary moves, captures, check, and checkmate.
-- Ten-minute clocks, move history, undo and restart.
-- Promotion defaults to a queen.
-- Engine difficulty is an approximate target supplied by Stockfish's `UCI_LimitStrength`, `UCI_Elo` and `Skill Level` options. It is not a guaranteed playing rating.
-- The match model retains the current FEN and UCI coordinate moves. These will support future post-game review; analysis is not implemented yet.
+```powershell
+iscc installer\PortableChess.iss /DAppVersion=1.0.0
+```
 
-The Stockfish executable and its `Copying.txt` license are copied beside the app in build and publish output. The app communicates with the engine locally over UCI and makes no network requests.
+Il file finisce in `dist/PortableChess-Setup.exe`.
 
-Startup and unhandled UI errors are logged to `%LocalAppData%/PortableChess/startup.log`.
+## Pubblicare una nuova versione
+
+Il workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) compila tutto su GitHub Actions. Basta creare un tag:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Il workflow crea la release con `PortableChess-Setup.exe` e `PortableChess-Portable.zip`. I nomi dei file restano sempre uguali, così il link "latest" del sito punta sempre all'ultima versione. Imposta la variabile di repository `SITE_URL` (*Settings → Secrets and variables → Actions → Variables*) con l'indirizzo del sito.
+
+## Crediti e licenze
+
+Portable Chess include [Stockfish](https://stockfishchess.org/), distribuito sotto licenza GNU GPL v3: il testo è in [`stockfish/Copying.txt`](stockfish/Copying.txt) e il codice sorgente in [`stockfish/src`](stockfish/src). L'app comunica con il motore localmente tramite il protocollo UCI.

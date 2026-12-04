@@ -6,7 +6,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <Version>1.0.0</Version>
+    <Product>Portable Chess</Product>
+    <Authors>Alessandro Basile</Authors>
+    <Copyright>Copyright © Alessandro Basile</Copyright>
+    <!-- Public website, used by the in-app review request. Override at build time:
+         dotnet publish -p:SiteUrl=https://your-domain -->
+    <SiteUrl Condition="'$(SiteUrl)' == ''"></SiteUrl>
   </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="SiteUrl" Value="$(SiteUrl)" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="ChessRealms.Engine" Version="1.0.0" />
